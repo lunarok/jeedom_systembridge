@@ -99,12 +99,18 @@ class systembridge extends eqLogic {
 
 	public function getAudio() {
 		$data =$this->callOpenData('/audio');
+		if (!is_array($data)) {
+			return;
+		}
 		$this->checkAndUpdateCmd('audio:muted', $data['current']['muted']);
 		$this->checkAndUpdateCmd('audio:volume', $data['current']['volume']);
 	}
 
 	public function getBattery() {
 		$data =$this->callOpenData('/battery');
+		if (!is_array($data)) {
+			return;
+		}
 		$this->checkAndUpdateCmd('battery:hasBattery', $data['hasBattery']);
 		$this->checkAndUpdateCmd('battery:isCharging', $data['isCharging']);
 		$this->checkAndUpdateCmd('battery:percent', $data['percent']);
@@ -113,6 +119,9 @@ class systembridge extends eqLogic {
 
 	public function getCpu() {
 		$data =$this->callOpenData('/cpu');
+		if (!is_array($data)) {
+			return;
+		}
 		$this->checkAndUpdateCmd('cpu:speed', $data['cpu']['speed']);
 		$this->checkAndUpdateCmd('cpu:speedMin', $data['cpu']['speedMin']);
 		$this->checkAndUpdateCmd('cpu:speedMax', $data['cpu']['speedMax']);
@@ -121,8 +130,11 @@ class systembridge extends eqLogic {
 
 	public function getFilesystem() {
 		$data =$this->callOpenData('/filesystem');
+		if (!is_array($data)) {
+			return;
+		}
 		$i=0;
-		foreach ($data['fsSize'] as $key => $value) {
+		foreach ((isset($data['fsSize']) ? $data['fsSize'] : array()) as $key => $value) {
 			$i++;
 			$this->checkAndUpdateCmd('filesystem:' . $i . ':name', $key);
 			$this->checkAndUpdateCmd('filesystem:' . $i . ':fs', $value['fs']);
@@ -138,6 +150,9 @@ class systembridge extends eqLogic {
 
 	public function getMemory() {
 		$data =$this->callOpenData('/memory');
+		if (!is_array($data)) {
+			return;
+		}
 		$this->checkAndUpdateCmd('memory:total', $data['total']);
 		$this->checkAndUpdateCmd('memory:free', $data['free']);
 		$this->checkAndUpdateCmd('memory:used', $data['used']);
@@ -149,10 +164,13 @@ class systembridge extends eqLogic {
 
 	public function getNetwork() {
 		$data =$this->callOpenData('/network');
+		if (!is_array($data)) {
+			return;
+		}
 		$this->checkAndUpdateCmd('network:gatewayDefault', $data['gatewayDefault']);
 		$this->checkAndUpdateCmd('network:interfaceDefault', $data['interfaceDefault']);
 		$i=0;
-		foreach ($data['interfaces'] as $key => $value) {
+		foreach ((isset($data['interfaces']) ? $data['interfaces'] : array()) as $key => $value) {
 			$i++;
 			$this->checkAndUpdateCmd('network:' . $i . ':name', $key);
 			$this->checkAndUpdateCmd('network:' . $i . ':iface', $value['iface']);
@@ -168,6 +186,9 @@ class systembridge extends eqLogic {
 
 	public function getOs() {
 		$data =$this->callOpenData('/os');
+		if (!is_array($data)) {
+			return;
+		}
 		$this->checkAndUpdateCmd('os:distro', $data['distro']);
 		$this->checkAndUpdateCmd('os:hostname', $data['hostname']);
 		$this->checkAndUpdateCmd('os:fqdn', $data['fqdn']);
@@ -175,6 +196,9 @@ class systembridge extends eqLogic {
 
 	public function getProcesses() {
 		$data =$this->callOpenData('/processes');
+		if (!is_array($data)) {
+			return;
+		}
 		$this->checkAndUpdateCmd('processes:avgLoad', $data['load']['avgLoad']);
 		$this->checkAndUpdateCmd('processes:currentLoad', $data['load']['currentLoad']);
 		$this->checkAndUpdateCmd('processes:currentLoadUser', $data['load']['currentLoadUser']);
@@ -185,7 +209,7 @@ class systembridge extends eqLogic {
 	}
 	
 	public function pingHost($host, $timeout = 1) {
-	  exec(system::getCmdSudo() . "ping -c1 " . $host, $output, $return_var);
+	  exec(system::getCmdSudo() . "ping -c1 " . escapeshellarg($host), $output, $return_var);
 	  if ($return_var == 0) {
 	    $result = true;
 	    $this->checkAndUpdateCmd('online', 1);
@@ -215,18 +239,18 @@ class systembridgeCmd extends cmd {
 					if ($this->getConfiguration('argument') == 'command') {
 						$put['arguments'][] = $_options['message'];
 					} else {
-						if (strpos('icone=',$_options['message']) === false) {
+						if (strpos($_options['message'], 'icone=') === false) {
 							$put['message'][] = $_options['message'];
 						} else {
 							$parts = explode(';', str_replace('icone=','',$_options['message']));
-							$put['message'][] = $parts[1];
+							$put['message'][] = isset($parts[1]) ? $parts[1] : '';
 							$put['icon'][] = $parts[0];
 						}
 					}
 				} else {
 					$put[$this->getConfiguration('argument')] = $this->getConfiguration('value');
 				}
-				if (strpos('audio',$this->getConfiguration('request')) === false) {
+				if (strpos($this->getConfiguration('request'), 'audio') === false) {
 					$method = 'post';
 				} else {
 					$method = 'put';
